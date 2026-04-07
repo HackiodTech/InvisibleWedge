@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Architect's Game — The Invisible Wedge</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-dim: #7a5f28;
+    --blood: #8b1a1a;
+    --blood-bright: #c0392b;
+    --ash: #1a1410;
+    --smoke: #2a2018;
+    --parchment: #f0e6cc;
+    --parchment-dim: #c8b89a;
+    --green-corrupt: #1a3a1a;
+    --green-bright: #2ecc71;
+    --wire: #3a3020;
+    --architect: #0a0a0a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ash);
+    color: var(--parchment);
+    font-family: 'EB Garamond', serif;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ── INTRO SCREEN ── */
+  #intro {
+    position: fixed; inset: 0; z-index: 9999;
+    background: #000;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 1.5s ease;
+  }
+  #intro.fade-out { opacity: 0; pointer-events: none; }
+
+  .intro-eye {
+    width: 80px; height: 40px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    position: relative;
+    margin-bottom: 2rem;
+    animation: eyePulse 3s ease-in-out infinite;
+  }
+  .intro-eye::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: 20px; height: 20px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: pupilPulse 3s ease-in-out infinite;
+  }
+  @keyframes eyePulse { 0%,100%{box-shadow:0 0 10px var(--gold)} 50%{box-shadow:0 0 40px var(--gold), 0 0 80px #c9a84c55} }
+  @keyframes pupilPulse { 0%,100%{transform:translate(-50%,-50%) scale(1)} 50%{transform:translate(-50%,-50%) scale(1.3)} }
+
+  .intro-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.2rem, 4vw, 2.2rem);
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    text-align: center;
+    margin-bottom: 0.5rem;
+  }
+  .intro-sub {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(0.7rem, 2vw, 0.9rem);
+    color: var(--parchment-dim);
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+  }
+  .intro-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ash);
+    background: var(--gold);
+    border: none;
+    padding: 0.9rem 2.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .intro-btn:hover { background: var(--parchment); transform: scale(1.05); }
+
+  /* ── MAIN LAYOUT ── */
+  #app { display: none; flex-direction: column; min-height: 100vh; }
+  #app.visible { display: flex; }
+
+  /* ── HEADER ── */
+  .site-header {
+    text-align: center;
+    padding: 3rem 2rem 2rem;
+    border-bottom: 1px solid var(--gold-dim);
+    position: relative;
+    overflow: hidden;
+  }
+  .site-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center top, #c9a84c18 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.5em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .header-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.4rem, 5vw, 3rem);
+    color: var(--gold);
+    line-height: 1.2;
+    margin-bottom: 0.8rem;
+    text-shadow: 0 0 60px #c9a84c44;
+  }
+  .header-sub {
+    font-family: 'EB Garamond', serif;
+    font-style: italic;
+    font-size: clamp(0.95rem, 2vw, 1.2rem);
+    color: var(--parchment-dim);
+  }
+
+  /* ── STAGE AREA ── */
+  #stage-wrapper {
+    display: flex;
+    flex: 1;
+    gap: 0;
+    min-height: 600px;
+  }
+
+  /* ── ARCHITECT PANEL (LEFT) ── */
+  #architect-panel {
+    width: 280px;
+    min-width: 220px;
+    background: var(--architect);
+    border-right: 1px solid var(--gold-dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  #architect-panel::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 30px,
+      rgba(201,168,76,0.03) 30px, rgba(201,168,76,0.03) 31px
+    );
+    pointer-events: none;
+  }
+
+  .architect-eye-container {
+    width: 100px; height: 100px;
+    position: relative;
+    margin-bottom: 1.5rem;
+  }
+  .architect-eye {
+    width: 100px; height: 52px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    overflow: hidden;
+    animation: architectBlink 8s ease-in-out infinite;
+  }
+  .architect-pupil {
+    width: 30px; height: 30px;
+    background: radial-gradient(circle, #fff 0%, var(--blood) 40%, #000 100%);
+    border-radius: 50%;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    animation: architectWatch 6s ease-in-out infinite;
+  }
+  .architect-rays {
+    position: absolute; inset: 0;
+    background: conic-gradient(from 0deg, transparent 0%, #c9a84c08 5%, transparent 10%,
+      transparent 20%, #c9a84c08 25%, transparent 30%,
+      transparent 50%, #c9a84c08 55%, transparent 60%,
+      transparent 70%, #c9a84c08 75%, transparent 80%);
+    border-radius: 50%;
+    animation: raysRotate 20s linear infinite;
+  }
+  @keyframes architectBlink { 0%,95%,100%{height:52px} 97%{height:4px} }
+  @keyframes architectWatch { 0%{transform:translate(-50%,-50%)} 25%{transform:translate(-20%,-50%)} 75%{transform:translate(-80%,-50%)} 100%{transform:translate(-50%,-50%)} }
+  @keyframes raysRotate { to{transform:rotate(360deg)} }
+
+  .architect-label {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 0.3rem;
+  }
+  .architect-desc {
+    font-size: 0.75rem;
+    color: var(--parchment-dim);
+    text-align: center;
+    font-style: italic;
+    margin-bottom: 2rem;
+    line-height: 1.5;
+  }
+
+  .divider-gold {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold-dim), transparent);
+    margin: 1rem 0;
+  }
+
+  .tools-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .tool-item {
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid transparent;
+    border-left: 2px solid var(--gold-dim);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: left;
+  }
+  .tool-item:hover, .tool-item.active {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.08);
+  }
+  .tool-name {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+  .tool-desc {
+    font-size: 0.68rem;
+    color: var(--parchment-dim);
+    font-style: italic;
+    line-height: 1.3;
+  }
+
+  /* ── CENTER STAGE ── */
+  #center-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── SCENE CANVAS ── */
+  #scene-canvas {
+    position: relative;
+    height: 420px;
+    background: radial-gradient(ellipse at center, #2a1a0a 0%, #0d0a06 100%);
+    overflow: hidden;
+    border-bottom: 1px solid var(--wire);
+  }
+
+  /* Floor */
+  #scene-canvas::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 60px;
+    background: linear-gradient(to top, #1a1005, transparent);
+  }
+
+  /* Grid overlay */
+  .grid-overlay {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(201,168,76,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201,168,76,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* ── CHARACTERS ── */
+  .character {
+    position: absolute;
+    bottom: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .char-figure {
+    width: 50px;
+    height: 100px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .char-head {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    position: relative;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+  }
+  .char-body {
+    width: 24px;
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+  }
+  .char-arms {
+    position: absolute;
+    top: 34px;
+    width: 50px; height: 16px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .char-arm {
+    width: 12px; height: 6px;
+    border-radius: 3px;
+  }
+  .char-legs {
+    position: absolute;
+    bottom: 0;
+    width: 28px; height: 24px;
+    display: flex;
+    gap: 4px;
+  }
+  .char-leg {
+    flex: 1;
+    border-radius: 0 0 3px 3px;
+  }
+  .char-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--parchment-dim);
+    margin-top: 6px;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .char-role {
+    font-size: 0.55rem;
+    color: var(--gold-dim);
+    font-style: italic;
+    text-align: center;
+  }
+
+  /* Father */
+  #char-father { left: 35%; }
+  #char-father .char-head { background: #8B6914; border-color: var(--gold); }
+  #char-father .char-body { background: linear-gradient(#5a3a0a, #3a2006); }
+  #char-father .char-arm { background: #8B6914; }
+  #char-father .char-leg { background: #5a3a0a; }
+
+  /* Son */
+  #char-son { left: calc(35% + 80px); }
+  #char-son .char-head { background: #7a5a10; border-color: #d4a843; width:22px; height:22px; }
+  #char-son .char-body { background: linear-gradient(#4a3010, #2a1a06); width:18px; }
+  #char-son .char-arm { background: #7a5a10; width:10px; }
+  #char-son .char-leg { background: #4a3010; }
+  #char-son .char-figure { width:40px; height:80px; }
+
+  /* Bond line */
+  #bond-line {
+    position: absolute;
+    bottom: 120px;
+    left: calc(35% + 30px);
+    width: 80px;
+    height: 3px;
+    background: linear-gradient(to right, var(--gold), #d4a843);
+    border-radius: 2px;
+    box-shadow: 0 0 10px var(--gold);
+    transition: all 1s ease;
+    transform-origin: left center;
+  }
+  #bond-line.severed {
+    background: linear-gradient(to right, var(--gold-dim), transparent);
+    box-shadow: none;
+    width: 30px;
+    opacity: 0.3;
+  }
+
+  /* Bond glow when connected */
+  #bond-line::after {
+    content: '';
+    position: absolute;
+    inset: -4px -4px;
+    background: inherit;
+    filter: blur(6px);
+    opacity: 0.5;
+    border-radius: 2px;
+    transition: opacity 1s;
+  }
+
+  /* ── ACTOR CHARACTERS ── */
+  .actor {
+    position: absolute;
+    bottom: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    transition: all 0.8s ease;
+    transform: translateY(20px);
+  }
+  .actor.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .actor-figure {
+    width: 44px; height: 88px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .actor-head {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+    border: 2px solid;
+  }
+  .actor-body {
+    width: 20px; flex: 1;
+    border-radius: 3px 3px 0 0;
+  }
+  .actor-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    margin-top: 6px;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .actor-arms {
+    position: absolute;
+    top: 30px; width: 44px; height: 14px;
+    display: flex; justify-content: space-between;
+  }
+  .actor-arm { width: 10px; height: 5px; border-radius: 2px; }
+  .actor-legs {
+    position: absolute; bottom: 0;
+    width: 24px; height: 20px;
+    display: flex; gap: 3px;
+  }
+  .actor-leg { flex:1; border-radius: 0 0 2px 2px; }
+
+  /* court */
+  #actor-court { right: 12%; }
+  #actor-court .actor-head { background: #1a1a2e; border-color: #4a4a8a; }
+  #actor-court .actor-body { background: #1a1a2e; }
+  #actor-court .actor-arm { background: #1a1a2e; }
+  #actor-court .actor-leg { background: #2a2a4e; }
+  #actor-court .actor-label { color: #6a6aaa; }
+
+  /* media */
+  #actor-media { left: 8%; }
+  #actor-media .actor-head { background: #1a2a1a; border-color: #4a8a4a; }
+  #actor-media .actor-body { background: #1a2a1a; }
+  #actor-media .actor-arm { background: #1a2a1a; }
+  #actor-media .actor-leg { background: #2a3a2a; }
+  #actor-media .actor-label { color: #6a9a6a; }
+
+  /* school */
+  #actor-school { left: 16%; }
+  #actor-school .actor-head { background: #2a1a0a; border-color: #8a5a1a; }
+  #actor-school .actor-body { background: #2a1a0a; }
+  #actor-school .actor-arm { background: #2a1a0a; }
+  #actor-school .actor-leg { background: #3a2a1a; }
+  #actor-school .actor-label { color: #9a7a4a; }
+
+  /* economy */
+  #actor-economy { right: 20%; }
+  #actor-economy .actor-head { background: #1a0a0a; border-color: #8a1a1a; }
+  #actor-economy .actor-body { background: #1a0a0a; }
+  #actor-economy .actor-arm { background: #1a0a0a; }
+  #actor-economy .actor-leg { background: #2a1a1a; }
+  #actor-economy .actor-label { color: #9a4a4a; }
+
+  /* strings from architect */
+  .string {
+    position: absolute;
+    top: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1s ease;
+  }
+  .string.visible { opacity: 1; }
+
+  /* ── NARRATIVE BOX ── */
+  #narrative-box {
+    padding: 1.5rem 2rem;
+    background: var(--smoke);
+    border-top: 1px solid var(--wire);
+    border-bottom: 1px solid var(--wire);
+    min-height: 120px;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    flex: 1;
+  }
+  .narrator-icon {
+    width: 36px; height: 36px;
+    border: 1px solid var(--gold-dim);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    margin-top: 3px;
+    background: rgba(201,168,76,0.05);
+  }
+  #narrative-text {
+    font-family: 'EB Garamond', serif;
+    font-size: clamp(0.9rem, 2vw, 1.05rem);
+    line-height: 1.7;
+    color: var(--parchment);
+    flex: 1;
+  }
+  #narrative-text em { color: var(--gold); font-style: italic; }
+  #narrative-text strong { color: var(--blood-bright); font-style: normal; }
+
+  /* ── CONTROLS ── */
+  #controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 2rem;
+    background: var(--ash);
+    border-top: 1px solid var(--wire);
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  .ctrl-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--gold-dim);
+    color: var(--gold);
+    padding: 0.6rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .ctrl-btn:hover { background: rgba(201,168,76,0.1); border-color: var(--gold); }
+  .ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .ctrl-btn.primary {
+    background: var(--gold);
+    color: var(--ash);
+    font-weight: 700;
+  }
+  .ctrl-btn.primary:hover { background: var(--parchment); }
+
+  .scene-counter {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--gold-dim);
+  }
+
+  /* ── RIGHT PANEL ── */
+  #right-panel {
+    width: 260px;
+    min-width: 200px;
+    background: var(--architect);
+    border-left: 1px solid var(--gold-dim);
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1rem;
+    overflow-y: auto;
+  }
+  .panel-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--wire);
+  }
+
+  .intel-item {
+    padding: 0.7rem 0.8rem;
+    margin-bottom: 0.5rem;
+    border-left: 2px solid transparent;
+    background: rgba(255,255,255,0.02);
+    opacity: 0.3;
+    transition: all 0.5s ease;
+    font-size: 0.75rem;
+  }
+  .intel-item.revealed {
+    opacity: 1;
+    border-left-color: var(--blood);
+  }
+  .intel-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    color: var(--blood-bright);
+    margin-bottom: 0.3rem;
+    letter-spacing: 0.05em;
+  }
+  .intel-text {
+    color: var(--parchment-dim);
+    font-style: italic;
+    line-height: 1.4;
+  }
+
+  .bond-meter {
+    margin-top: 1.5rem;
+  }
+  .bond-meter-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: var(--gold-dim);
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+  }
+  .bond-track {
+    height: 6px;
+    background: var(--wire);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 0.8rem;
+  }
+  #bond-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--gold), #d4a843);
+    border-radius: 3px;
+    width: 100%;
+    transition: width 1.5s ease, background 1s ease;
+    box-shadow: 0 0 8px var(--gold);
+  }
+  #bond-fill.damaged { background: linear-gradient(to right, var(--blood), var(--blood-bright)); box-shadow: 0 0 8px var(--blood); }
+  #bond-fill.critical { background: var(--blood); box-shadow: none; }
+
+  /* ── STRINGS SVG OVERLAY ── */
+  #strings-svg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* ── SCENE-SPECIFIC EFFECTS ── */
+  .shatter-effect {
+    position: absolute;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .crack {
+    position: absolute;
+    background: var(--blood);
+    transform-origin: left center;
+    animation: crackGrow 0.5s ease forwards;
+  }
+  @keyframes crackGrow { from{width:0} to{width:var(--crack-w, 30px)} }
+
+  /* screen glow pulse on architect activation */
+  @keyframes archActivate {
+    0%{box-shadow: inset 0 0 0 transparent}
+    50%{box-shadow: inset 0 0 60px rgba(201,168,76,0.15)}
+    100%{box-shadow: inset 0 0 0 transparent}
+  }
+  .arch-pulse { animation: archActivate 1.5s ease; }
+
+  /* floating message bubbles */
+  .message-bubble {
+    position: absolute;
+    background: rgba(10,10,10,0.9);
+    border: 1px solid;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.65rem;
+    font-style: italic;
+    max-width: 140px;
+    line-height: 1.3;
+    border-radius: 2px;
+    opacity: 0;
+    animation: bubbleFloat 3s ease forwards;
+    z-index: 30;
+    pointer-events: none;
+  }
+  @keyframes bubbleFloat {
+    0%{opacity:0;transform:translateY(0)}
+    20%{opacity:1}
+    80%{opacity:1}
+    100%{opacity:0;transform:translateY(-30px)}
+  }
+
+  /* separation visual */
+  #separation-wall {
+    position: absolute;
+    bottom: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 0;
+    background: linear-gradient(to bottom, var(--blood-bright), var(--blood));
+    box-shadow: 0 0 15px var(--blood);
+    transition: height 1.5s ease;
+    z-index: 15;
+    border-radius: 2px;
+  }
+  #separation-wall.risen { height: 120px; }
+
+  /* ── ENDING SCREEN ── */
+  #ending-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1s ease;
+  }
+  #ending-overlay.visible { opacity: 1; pointer-events: all; }
+  .ending-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.2rem, 4vw, 2rem);
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 40px var(--gold);
+  }
+  .ending-text {
+    font-size: clamp(0.85rem, 2vw, 1rem);
+    color: var(--parchment-dim);
+    text-align: center;
+    max-width: 420px;
+    line-height: 1.8;
+    font-style: italic;
+    margin-bottom: 2rem;
+    padding: 0 1rem;
+  }
+  .ending-restart {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    color: var(--ash);
+    background: var(--gold);
+    border: none;
+    padding: 0.8rem 2rem;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .ending-restart:hover { background: var(--parchment); transform: scale(1.05); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    #stage-wrapper { flex-direction: column; }
+    #architect-panel, #right-panel { width: 100%; min-width: unset; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+    #architect-panel { border-right: none; border-bottom: 1px solid var(--gold-dim); padding: 1rem; }
+    #right-panel { border-left: none; border-top: 1px solid var(--gold-dim); flex-direction: row; gap: 1rem; padding: 1rem; }
+    #scene-canvas { height: 320px; }
+    #char-father { left: 30%; }
+    #char-son { left: calc(30% + 60px); }
+    #bond-line { left: calc(30% + 28px); width: 60px; bottom: 100px; }
+    #actor-court { right: 5%; }
+    #actor-economy { right: 18%; }
+  }
+
+  @media (max-width: 600px) {
+    .tool-item { display: none; }
+    #architect-panel .architect-desc { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-eye"></div>
+  <div class="intro-title">The Architect's Game</div>
+  <div class="intro-sub">An Interactive Visual Narrative</div>
+  <button class="intro-btn" onclick="startNarrative()">Enter The Theatre</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <header class="site-header">
+    <div class="header-eyebrow">⬡ Pan-African Visual Narrative ⬡</div>
+    <div class="header-title">The Invisible Wedge</div>
+    <div class="header-sub">Watch the machinery dismantle what it fears most — the African father and his son.</div>
+  </header>
+
+  <div id="stage-wrapper">
+
+    <!-- LEFT: ARCHITECT PANEL -->
+    <div id="architect-panel">
+      <div class="architect-eye-container">
+        <div class="architect-rays"></div>
+        <div class="architect-eye">
+          <div class="architect-pupil"></div>
+        </div>
+      </div>
+      <div class="architect-label">THE ARCHITECT</div>
+      <div class="architect-desc">Unseen. Unelected.<br>Controls all instruments.</div>
+      <div class="divider-gold"></div>
+      <div class="tools-label">Deployed Instruments</div>
+
+      <button class="tool-item" id="tool-court" onclick="activateTool('court')">
+        <span class="tool-name">⚖ The Court</span>
+        <span class="tool-desc">Legal displacement of paternal authority</span>
+      </button>
+      <button class="tool-item" id="tool-media" onclick="activateTool('media')">
+        <span class="tool-name">📡 The Media</span>
+        <span class="tool-desc">Narrative control & identity erosion</span>
+      </button>
+      <button class="tool-item" id="tool-school" onclick="activateTool('school')">
+        <span class="tool-name">🏛 The School</span>
+        <span class="tool-desc">Disconnecting sons from paternal wisdom</span>
+      </button>
+      <button class="tool-item" id="tool-economy" onclick="activateTool('economy')">
+        <span class="tool-name">⛓ The Economy</span>
+        <span class="tool-desc">Atomization through financial slavery</span>
+      </button>
+    </div>
+
+    <!-- CENTER: STAGE -->
+    <div id="center-stage">
+
+      <!-- SCENE CANVAS -->
+      <div id="scene-canvas">
+        <div class="grid-overlay"></div>
+
+        <!-- SVG for strings -->
+        <svg id="strings-svg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+              <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- strings drawn via JS -->
+        </svg>
+
+        <!-- BOND LINE -->
+        <div id="bond-line"></div>
+
+        <!-- SEPARATION WALL -->
+        <div id="separation-wall"></div>
+
+        <!-- FATHER -->
+        <div class="character" id="char-father">
+          <div class="char-figure">
+            <div class="char-head"></div>
+            <div class="char-body"></div>
+            <div class="char-arms"><div class="char-arm"></div><div class="char-arm"></div></div>
+            <div class="char-legs"><div class="char-leg"></div><div class="char-leg"></div></div>
+          </div>
+          <div class="char-label">KWAME</div>
+          <div class="char-role">The Father</div>
+        </div>
+
+        <!-- SON -->
+        <div class="character" id="char-son">
+          <div class="char-figure">
+            <div class="char-head"></div>
+            <div class="char-body"></div>
+            <div class="char-arms"><div class="char-arm"></div><div class="char-arm"></div></div>
+            <div class="char-legs"><div class="char-leg"></div><div class="char-leg"></div></div>
+          </div>
+          <div class="char-label">KOFI</div>
+          <div class="char-role">The Son</div>
+        </div>
+
+        <!-- ACTORS (initially hidden) -->
+        <div class="actor" id="actor-court">
+          <div class="actor-figure">
+            <div class="actor-head"></div>
+            <div class="actor-body"></div>
+            <div class="actor-arms"><div class="actor-arm" style="background:#1a1a2e"></div><div class="actor-arm" style="background:#1a1a2e"></div></div>
+            <div class="actor-legs"><div class="actor-leg"></div><div class="actor-leg"></div></div>
+          </div>
+          <div class="actor-label" style="color:#6a6aaa">THE COURT</div>
+        </div>
+
+        <div class="actor" id="actor-media">
+          <div class="actor-figure">
+            <div class="actor-head"></div>
+            <div class="actor-body"></div>
+            <div class="actor-arms"><div class="actor-arm" style="background:#1a2a1a"></div><div class="actor-arm" style="background:#1a2a1a"></div></div>
+            <div class="actor-legs"><div class="actor-leg"></div><div class="actor-leg"></div></div>
+          </div>
+          <div class="actor-label" style="color:#6a9a6a">THE MEDIA</div>
+        </div>
+
+        <div class="actor" id="actor-school">
+          <div class="actor-figure">
+            <div class="actor-head"></div>
+            <div class="actor-body"></div>
+            <div class="actor-arms"><div class="actor-arm" style="background:#2a1a0a"></div><div class="actor-arm" style="background:#2a1a0a"></div></div>
+            <div class="actor-legs"><div class="actor-leg"></div><div class="actor-leg"></div></div>
+          </div>
+          <div class="actor-label" style="color:#9a7a4a">THE SCHOOL</div>
+        </div>
+
+        <div class="actor" id="actor-economy">
+          <div class="actor-figure">
+            <div class="actor-head"></div>
+            <div class="actor-body"></div>
+            <div class="actor-arms"><div class="actor-arm" style="background:#1a0a0a"></div><div class="actor-arm" style="background:#1a0a0a"></div></div>
+            <div class="actor-legs"><div class="actor-leg"></div><div class="actor-leg"></div></div>
+          </div>
+          <div class="actor-label" style="color:#9a4a4a">THE ECONOMY</div>
+        </div>
+
+        <!-- ENDING OVERLAY -->
+        <div id="ending-overlay">
+          <div class="ending-title">The Bond Was Not Broken.<br>It Was Engineered Away.</div>
+          <div class="ending-text">
+            Kwame didn't abandon Kofi. He was displaced — legally, economically, culturally, one instrument at a time. The Architect never needed to touch them. It only needed to control the room.
+          </div>
+          <button class="ending-restart" onclick="restartNarrative()">↺ Witness It Again</button>
+        </div>
+      </div>
+
+      <!-- NARRATIVE -->
+      <div id="narrative-box">
+        <div class="narrator-icon">👁</div>
+        <div id="narrative-text">
+          <em>The stage is set.</em> Kwame and his son Kofi stand together — a bond forged in blood, tradition, and purpose. The father is the first government. The first teacher. The first mirror of manhood. <strong>This is what the Architect cannot allow.</strong>
+        </div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div id="controls">
+        <button class="ctrl-btn" id="btn-prev" onclick="prevScene()" disabled>← Previous</button>
+        <div class="scene-counter" id="scene-counter">Scene 1 of 6</div>
+        <button class="ctrl-btn primary" id="btn-next" onclick="nextScene()">Next Scene →</button>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="right-panel">
+      <div class="panel-title">▸ Intelligence Dossier</div>
+
+      <div class="intel-item" id="intel-0">
+        <div class="intel-title">Target Profile</div>
+        <div class="intel-text">African father-son unit. Self-sufficient. Community anchored. Immune to standard programming. Priority target.</div>
+      </div>
+      <div class="intel-item" id="intel-1">
+        <div class="intel-title">Operation: Court</div>
+        <div class="intel-text">Reduce father to "weekend parent." Transfer authority to the state. The man becomes the ATM.</div>
+      </div>
+      <div class="intel-item" id="intel-2">
+        <div class="intel-title">Operation: Media</div>
+        <div class="intel-text">Flood the son's world with counter-images. Make the father seem irrelevant. Fill the vacuum with celebrity surrogates.</div>
+      </div>
+      <div class="intel-item" id="intel-3">
+        <div class="intel-title">Operation: School</div>
+        <div class="intel-text">Teach the son to defer to institutions, not elders. Suppress competitive, father-modelled learning. Produce compliance.</div>
+      </div>
+      <div class="intel-item" id="intel-4">
+        <div class="intel-title">Operation: Economy</div>
+        <div class="intel-text">The 12-hour shift. The commute. The debt cycle. Make Kwame a ghost in his own house. Let the screen father Kofi.</div>
+      </div>
+
+      <div class="bond-meter">
+        <div class="bond-meter-label">
+          <span>Father-Son Bond</span>
+          <span id="bond-pct">100%</span>
+        </div>
+        <div class="bond-track">
+          <div id="bond-fill"></div>
+        </div>
+        <div style="font-size:0.65rem; color:var(--parchment-dim); font-style:italic; line-height:1.4;">
+          The only resource the Architect cannot manufacture — only destroy.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const scenes = [
+  {
+    id: 0,
+    narrative: `<em>The stage is set.</em> Kwame and his son Kofi stand together — a bond forged in blood, tradition, and purpose. The father is the first government. The first teacher. The first mirror of manhood. <strong>This is what the Architect cannot allow.</strong>`,
+    actors: [],
+    bondPct: 100,
+    bondSevered: false,
+    wall: false,
+    intelRevealed: [0],
+    bubbles: [],
+    strings: []
+  },
+  {
+    id: 1,
+    narrative: `<em>The Architect's first move:</em> The Court enters. Robed in legitimacy, it redraws the architecture of the home. Kwame is reclassified — from father to <strong>"visiting parent."</strong> He now needs permission to be present in his son's life. The state has become the new head of household.`,
+    actors: ['court'],
+    bondPct: 72,
+    bondSevered: false,
+    wall: false,
+    intelRevealed: [0, 1],
+    bubbles: [
+      { text: '"Weekend visits approved."', color: '#6a6aaa', x: '55%', y: '30%' }
+    ],
+    strings: ['court']
+  },
+  {
+    id: 2,
+    narrative: `<em>The Media is deployed.</em> Every screen in Kofi's world now carries a singular message: <strong>the father is absent, unnecessary, dangerous.</strong> The real men are on TV — men who answer to no bloodline, no community, no lineage. The Architect fills the vacuum it created.`,
+    actors: ['court', 'media'],
+    bondPct: 52,
+    bondSevered: false,
+    wall: false,
+    intelRevealed: [0, 1, 2],
+    bubbles: [
+      { text: '"Toxic masculinity."', color: '#6a9a6a', x: '12%', y: '25%' },
+      { text: '"He doesn\'t need you."', color: '#6a9a6a', x: '10%', y: '55%' }
+    ],
+    strings: ['court', 'media']
+  },
+  {
+    id: 3,
+    narrative: `<em>The School activates.</em> Kofi is now taught to think in the framework of institutions, not elders. The wisdom of the father — hard-won, rooted in community — is dismissed as "unscientific." He is rewarded for compliance and penalised for challenge. <strong>A son who cannot think like his father cannot become him.</strong>`,
+    actors: ['court', 'media', 'school'],
+    bondPct: 32,
+    bondSevered: false,
+    wall: true,
+    intelRevealed: [0, 1, 2, 3],
+    bubbles: [
+      { text: '"Trust the system, not your father."', color: '#9a7a4a', x: '18%', y: '35%' }
+    ],
+    strings: ['court', 'media', 'school']
+  },
+  {
+    id: 4,
+    narrative: `<em>The final instrument: The Economy.</em> The 12-hour shift. The commute. The debt that never clears. Kwame is not absent — <strong>he is trapped.</strong> The system has engineered a father who is physically present nowhere his son needs him. The screen steps in. The algorithm becomes the father figure.`,
+    actors: ['court', 'media', 'school', 'economy'],
+    bondPct: 10,
+    bondSevered: true,
+    wall: true,
+    intelRevealed: [0, 1, 2, 3, 4],
+    bubbles: [
+      { text: '"No time. No presence. No authority."', color: '#9a4a4a', x: '60%', y: '28%' }
+    ],
+    strings: ['court', 'media', 'school', 'economy']
+  },
+  {
+    id: 5,
+    narrative: `<em>The result:</em> The Architect never touched them. It only controlled the room. Kwame didn't fail Kofi — <strong>the machinery failed Kwame.</strong> But a man who understands the system cannot be owned by it. The bond can be rebuilt. The legacy can be reclaimed. <em>If we name what we see.</em>`,
+    actors: ['court', 'media', 'school', 'economy'],
+    bondPct: 10,
+    bondSevered: true,
+    wall: true,
+    intelRevealed: [0, 1, 2, 3, 4],
+    bubbles: [],
+    strings: ['court', 'media', 'school', 'economy'],
+    ending: true
+  }
+];
+
+let currentScene = 0;
+let bubbleTimeouts = [];
+
+const actorPositions = {
+  court: { cx: null, cy: 20 }, // computed from DOM
+  media: { cx: null, cy: 20 },
+  school: { cx: null, cy: 20 },
+  economy: { cx: null, cy: 20 }
+};
+
+function startNarrative() {
+  const intro = document.getElementById('intro');
+  intro.classList.add('fade-out');
+  setTimeout(() => {
+    intro.style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    renderScene(0);
+  }, 1600);
+}
+
+function renderScene(idx) {
+  const scene = scenes[idx];
+
+  // Narrative
+  document.getElementById('narrative-text').innerHTML = scene.narrative;
+
+  // Actors
+  ['court', 'media', 'school', 'economy'].forEach(a => {
+    const el = document.getElementById('actor-' + a);
+    if (scene.actors.includes(a)) el.classList.add('visible');
+    else el.classList.remove('visible');
+  });
+
+  // Bond line
+  const bondLine = document.getElementById('bond-line');
+  if (scene.bondSevered) bondLine.classList.add('severed');
+  else bondLine.classList.remove('severed');
+
+  // Separation wall
+  const wall = document.getElementById('separation-wall');
+  if (scene.wall) wall.classList.add('risen');
+  else wall.classList.remove('risen');
+
+  // Bond meter
+  const fill = document.getElementById('bond-fill');
+  const pct = document.getElementById('bond-pct');
+  fill.style.width = scene.bondPct + '%';
+  pct.textContent = scene.bondPct + '%';
+  fill.classList.remove('damaged', 'critical');
+  if (scene.bondPct < 40) fill.classList.add('damaged');
+  if (scene.bondPct < 20) fill.classList.add('critical');
+
+  // Intel
+  document.querySelectorAll('.intel-item').forEach((el, i) => {
+    if (scene.intelRevealed.includes(i)) el.classList.add('revealed');
+    else el.classList.remove('revealed');
+  });
+
+  // Tool highlights
+  document.querySelectorAll('.tool-item').forEach(el => el.classList.remove('active'));
+  scene.actors.forEach(a => {
+    const t = document.getElementById('tool-' + a);
+    if (t) t.classList.add('active');
+  });
+
+  // Bubbles
+  bubbleTimeouts.forEach(clearTimeout);
+  bubbleTimeouts = [];
+  document.querySelectorAll('.message-bubble').forEach(b => b.remove());
+  scene.bubbles.forEach((b, i) => {
+    const t = setTimeout(() => spawnBubble(b), 600 + i * 800);
+    bubbleTimeouts.push(t);
+  });
+
+  // Strings
+  drawStrings(scene.strings);
+
+  // Controls
+  document.getElementById('btn-prev').disabled = idx === 0;
+  document.getElementById('btn-next').disabled = idx === scenes.length - 1;
+  document.getElementById('scene-counter').textContent = `Scene ${idx + 1} of ${scenes.length}`;
+
+  // Ending
+  if (scene.ending) {
+    setTimeout(() => {
+      document.getElementById('ending-overlay').classList.add('visible');
+    }, 2500);
+  } else {
+    document.getElementById('ending-overlay').classList.remove('visible');
+  }
+}
+
+function spawnBubble(b) {
+  const canvas = document.getElementById('scene-canvas');
+  const bubble = document.createElement('div');
+  bubble.className = 'message-bubble';
+  bubble.style.left = b.x;
+  bubble.style.top = b.y;
+  bubble.style.borderColor = b.color;
+  bubble.style.color = b.color;
+  bubble.textContent = b.text;
+  canvas.appendChild(bubble);
+  setTimeout(() => bubble.remove(), 3500);
+}
+
+function drawStrings(actors) {
+  const svg = document.getElementById('strings-svg');
+  svg.innerHTML = `<defs>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+      <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>`;
+
+  if (!actors.length) return;
+
+  const canvas = document.getElementById('scene-canvas');
+  const rect = canvas.getBoundingClientRect();
+
+  const archX = rect.width / 2;
+  const archY = 5;
+
+  const targets = {
+    court: document.getElementById('actor-court'),
+    media: document.getElementById('actor-media'),
+    school: document.getElementById('actor-school'),
+    economy: document.getElementById('actor-economy')
+  };
+
+  const colors = {
+    court: '#4a4a8a',
+    media: '#4a8a4a',
+    school: '#8a6a2a',
+    economy: '#8a2a2a'
+  };
+
+  actors.forEach(a => {
+    const el = targets[a];
+    if (!el || !el.classList.contains('visible')) return;
+    const elRect = el.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    const tx = elRect.left - canvasRect.left + elRect.width / 2;
+    const ty = elRect.top - canvasRect.top + 10;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const cx1 = archX;
+    const cy1 = archY + 40;
+    const cx2 = tx;
+    const cy2 = ty - 40;
+    path.setAttribute('d', `M${archX},${archY} C${cx1},${cy1} ${cx2},${cy2} ${tx},${ty}`);
+    path.setAttribute('stroke', colors[a]);
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke-dasharray', '4,3');
+    path.setAttribute('opacity', '0.6');
+    path.setAttribute('filter', 'url(#glow)');
+
+    // animate dash
+    const len = 200;
+    path.style.strokeDashoffset = len;
+    path.style.animation = `dashAnimate 2s linear infinite`;
+    svg.appendChild(path);
+  });
+
+  // also draw string to father/son from court/economy
+  if (actors.includes('court')) {
+    const father = document.getElementById('char-father');
+    const fRect = father.getBoundingClientRect();
+    const cRect = canvas.getBoundingClientRect();
+    const fx = fRect.left - cRect.left + fRect.width / 2;
+    const fy = fRect.top - cRect.top + 10;
+    const court = document.getElementById('actor-court');
+    const courtRect = court.getBoundingClientRect();
+    const cx = courtRect.left - cRect.left + courtRect.width / 2;
+    const cy = courtRect.top - cRect.top + 10;
+
+    const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    arrow.setAttribute('x1', cx); arrow.setAttribute('y1', cy + 80);
+    arrow.setAttribute('x2', fx); arrow.setAttribute('y2', fy + 40);
+    arrow.setAttribute('stroke', '#4a4a8a');
+    arrow.setAttribute('stroke-width', '1');
+    arrow.setAttribute('opacity', '0.4');
+    arrow.setAttribute('marker-end', 'url(#arr)');
+    svg.appendChild(arrow);
+  }
+}
+
+// Add keyframe for string dash animation dynamically
+const styleSheet = document.createElement('style');
+styleSheet.textContent = `
+  @keyframes dashAnimate {
+    from { stroke-dashoffset: 200; }
+    to { stroke-dashoffset: 0; }
+  }
+`;
+document.head.appendChild(styleSheet);
+
+function nextScene() {
+  if (currentScene < scenes.length - 1) {
+    currentScene++;
+    renderScene(currentScene);
+  }
+}
+function prevScene() {
+  if (currentScene > 0) {
+    currentScene--;
+    renderScene(currentScene);
+  }
+}
+function activateTool(tool) {
+  // Jump to scene where that tool first appears
+  const toolScene = { court: 1, media: 2, school: 3, economy: 4 };
+  const target = toolScene[tool];
+  if (target !== undefined) {
+    currentScene = target;
+    renderScene(currentScene);
+  }
+}
+function restartNarrative() {
+  document.getElementById('ending-overlay').classList.remove('visible');
+  currentScene = 0;
+  renderScene(0);
+}
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextScene();
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') prevScene();
+});
+
+// Redraw strings on resize
+window.addEventListener('resize', () => renderScene(currentScene));
+</script>
+</body>
+</html>
